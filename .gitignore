@@ -43,4 +43,13 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Firebase & Local config (optional - uncomment if you want to keep these private)
+# android/app/google-services.json
+# lib/firebase_options.dart
+
+# Local properties (contains local paths)
+android/local.properties
+ios/Flutter/Generated.xcconfig
+ios/Flutter/flutter_export_environment.sh
+
 
