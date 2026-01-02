@@ -1,1 +1,563 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../data/color_matches.dart';
+import '../../data/colors.dart';
+import '../../utils/color_detector.dart';
 
+class KidsStylingScreen extends StatefulWidget {
+  const KidsStylingScreen({super.key});
+
+  @override
+  State<KidsStylingScreen> createState() => _KidsStylingScreenState();
+}
+
+class _KidsStylingScreenState extends State<KidsStylingScreen> {
+  String? _selectedGender;
+  String? _selectedTopColor;
+  Map<String, dynamic>? _matchingData;
+  File? _selectedImage;
+  Uint8List? _imageBytes;
+  Color? _detectedColor;
+  String? _detectedColorName;
+  bool _isLoading = false;
+  final ImagePicker _picker = ImagePicker();
+
+  final List<String> _availableColors = AppColors.getAvailableColors('kids');
+
+  // Color map for button backgrounds
+  final Map<String, Color> colorMap = {
+    "Red": Colors.red,
+    "Maroon": const Color(0xFF800000),
+    "Pink": Colors.pink,
+    "Peach": const Color(0xFFFFDAB9),
+    "Orange": Colors.orange,
+    "Rust": const Color(0xFFB7410E),
+    "Yellow": Colors.yellow,
+    "Mustard": const Color(0xFFD4AF37),
+    "Olive": const Color(0xFF808000),
+    "Light Green": Colors.lightGreen,
+    "Dark Green": Colors.green,
+    "Teal": Colors.teal,
+    "Sky Blue": const Color(0xFF87CEEB),
+    "Blue": Colors.blue,
+    "Navy": const Color(0xFF000080),
+    "Brown": Colors.brown,
+    "Beige": const Color(0xFFF5F5DC),
+    "Grey": Colors.grey,
+    "Charcoal": const Color(0xFF36454F),
+    "Black": Colors.black,
+    "White": Colors.white,
+  };
+
+  // Determine if a color is dark for text contrast
+  bool isDark(Color color) {
+    return color.computeLuminance() < 0.5;
+  }
+
+  String get _category {
+    if (_selectedGender == 'boys') return 'kids_boys';
+    if (_selectedGender == 'girls') return 'kids_girls';
+    return '';
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    if (_selectedGender == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select Boys or Girls first'),
+          backgroundColor: Color(0xFF0E8A41),
+        ),
+      );
+      return;
+    }
+
+    try {
+      final XFile? image = await _picker.pickImage(source: source);
+      if (image != null) {
+        if (kIsWeb) {
+          final bytes = await image.readAsBytes();
+          setState(() {
+            _imageBytes = bytes;
+            _selectedImage = null;
+            _isLoading = true;
+          });
+        } else {
+          setState(() {
+            _selectedImage = File(image.path);
+            _imageBytes = null;
+            _isLoading = true;
+          });
+        }
+        await _detectColorFromImage();
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error picking image: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _detectColorFromImage() async {
+    if (_selectedImage == null && _imageBytes == null) return;
+
+    try {
+      Color? dominantColor;
+      if (kIsWeb && _imageBytes != null) {
+        dominantColor = await ColorDetector.extractDominantColorFromBytes(
+          _imageBytes!,
+        );
+      } else if (_selectedImage != null) {
+        dominantColor = await ColorDetector.extractDominantColor(
+          _selectedImage!,
+        );
+      }
+
+      if (dominantColor != null && _category.isNotEmpty) {
+        final detectedColorName = ColorDetector.getColorName(dominantColor);
+        final matchingData = ColorMatches.getMatchingColors(
+          _category,
+          detectedColorName,
+        );
+
+        setState(() {
+          _detectedColor = dominantColor;
+          _detectedColorName = detectedColorName;
+          _selectedTopColor = detectedColorName;
+          _matchingData = matchingData;
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not detect color from image'),
+            backgroundColor: Color(0xFF0E8A41),
+          ),
+        );
+      }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error detecting color: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  void _selectGender(String gender) {
+    setState(() {
+      _selectedGender = gender;
+      _selectedTopColor = null;
+      _matchingData = null;
+      _selectedImage = null;
+      _imageBytes = null;
+      _detectedColor = null;
+      _detectedColorName = null;
+    });
+  }
+
+  void _selectColor(String color) {
+    if (_category.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select Boys or Girls first'),
+          backgroundColor: Color(0xFF0E8A41),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _selectedTopColor = color;
+      _selectedImage = null;
+      _imageBytes = null;
+      _detectedColor = null;
+      _detectedColorName = null;
+      _matchingData = ColorMatches.getMatchingColors(_category, color);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Kids Styling')),
+      body: Container(
+        decoration: const BoxDecoration(color: Colors.white),
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Select Category',
+                  style: GoogleFonts.poppins(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1A1A1A),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(child: _buildGenderButton('Boys', 'boys')),
+                    const SizedBox(width: 16),
+                    Expanded(child: _buildGenderButton('Girls', 'girls')),
+                  ],
+                ),
+                if (_selectedGender != null) ...[
+                  const SizedBox(height: 32),
+                  Text(
+                    'Select ${_selectedGender == 'boys' ? 'T-Shirt' : 'Top'} Color',
+                    style: GoogleFonts.poppins(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF1A1A1A),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    'Upload image or select color manually',
+                    style: GoogleFonts.poppins(
+                      fontSize: 14,
+                      color: const Color(0xFF666666),
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  // Upload Image Buttons
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _pickImage(ImageSource.camera),
+                          icon: const Icon(Icons.camera_alt),
+                          label: const Text('Camera'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _pickImage(ImageSource.gallery),
+                          icon: const Icon(Icons.photo_library),
+                          label: const Text('Gallery'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  // Selected Image
+                  if (_selectedImage != null || _imageBytes != null) ...[
+                    Container(
+                      height: 200,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.06),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: kIsWeb && _imageBytes != null
+                            ? Image.memory(_imageBytes!, fit: BoxFit.cover)
+                            : _selectedImage != null
+                            ? Image.file(_selectedImage!, fit: BoxFit.cover)
+                            : const SizedBox(),
+                      ),
+                    ),
+                    if (_detectedColor != null && _matchingData != null) ...[
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF0E8A41)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    color: _detectedColor,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.grey.shade300,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'Detected: $_detectedColorName',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF1A1A1A),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+                  ],
+                  if (_isLoading) ...[
+                    const Center(
+                      child: CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF0E8A41),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  Text(
+                    'Or Select Color:',
+                    style: GoogleFonts.poppins(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF1A1A1A),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  // Color Palette
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isMobile = constraints.maxWidth < 600;
+                      final chipsPerRow = isMobile ? 4 : 7;
+                      final spacing = 12.0;
+                      final availableWidth = constraints.maxWidth;
+                      final totalSpacing = spacing * (chipsPerRow - 1);
+                      final chipWidth =
+                          (availableWidth - totalSpacing) / chipsPerRow;
+
+                      return Wrap(
+                        spacing: spacing,
+                        runSpacing: spacing,
+                        alignment: WrapAlignment.start,
+                        children: _availableColors.map((color) {
+                          return SizedBox(
+                            width: chipWidth,
+                            child: _buildColorButton(
+                              color,
+                              chipWidth: chipWidth,
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    },
+                  ),
+                  if (_matchingData != null) ...[
+                    const SizedBox(height: 32),
+                    Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(22.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Matching ${_selectedGender == 'boys' ? 'Shorts' : 'Leggings'} Colors',
+                              style: GoogleFonts.poppins(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF1A1A1A),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              alignment: WrapAlignment.center,
+                              children:
+                                  (_matchingData!['matchingColors'] as List)
+                                      .map(
+                                        (color) =>
+                                            _buildMatchingColorChip(color),
+                                      )
+                                      .toList(),
+                            ),
+                            const SizedBox(height: 20),
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0E8A41).withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.lightbulb_outline,
+                                    color: Color(0xFF0E8A41),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      _matchingData!['explanation'],
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 14,
+                                        color: const Color(0xFF1A1A1A),
+                                        height: 1.5,
+                                        fontWeight: FontWeight.w400,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGenderButton(String label, String value) {
+    final isSelected = _selectedGender == value;
+    return InkWell(
+      onTap: () => _selectGender(value),
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF0E8A41) : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? const Color(0xFF0E8A41) : Colors.grey.shade300,
+            width: 2,
+          ),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: isSelected ? Colors.white : const Color(0xFF1A1A1A),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildColorButton(String color, {double? chipWidth}) {
+    final isSelected = _selectedTopColor == color;
+    final colorValue = colorMap[color] ?? Colors.grey;
+    final backgroundColor = isSelected ? colorValue : Colors.white;
+    final textColor = isSelected
+        ? (isDark(colorValue) ? Colors.white : Colors.black)
+        : const Color(0xFF1A1A1A);
+    final borderColor = isSelected ? colorValue : Colors.grey.shade300;
+
+    return InkWell(
+      onTap: () => _selectColor(color),
+      borderRadius: BorderRadius.circular(28),
+      child: Container(
+        width: chipWidth,
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: borderColor, width: 2),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: colorValue.withOpacity(0.3),
+                    blurRadius: 8,
+                    spreadRadius: 0,
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          color,
+          style: GoogleFonts.poppins(
+            fontSize: chipWidth != null && chipWidth < 70 ? 11 : 13,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            color: textColor,
+          ),
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMatchingColorChip(String color) {
+    final colorValue = colorMap[color] ?? Colors.grey;
+    final textColor = isDark(colorValue) ? Colors.white : Colors.grey.shade800;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {}, // Optional: Add tap functionality if needed
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: colorValue,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: colorValue.withOpacity(0.3),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Text(
+            color,
+            style: GoogleFonts.poppins(
+              color: textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

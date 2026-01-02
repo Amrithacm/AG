@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "487079691266",
+    "project_id": "styling-app-2025",
+    "storage_bucket": "styling-app-2025.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:487079691266:android:91a6e1402f3c815771d31b",
+        "android_client_info": {
+          "package_name": "com.example.stylematch"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6ZNa_VJn2n6l_zUzxsQ5KEM6F_9f1E3M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

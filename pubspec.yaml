@@ -1,1 +1,42 @@
+name: stylematch
+description: A Flutter mobile application that uses AI to detect colors from dress images and provides matching outfit color combinations.
+publish_to: 'none'
+version: 1.0.0+1
 
+environment:
+  sdk: '^3.8.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.3.2
+  image_picker: ^1.1.2
+  lottie: ^3.1.3
+  palette_generator: ^0.3.3+7
+  provider: ^6.1.5
+  shared_preferences: ^2.3.3
+  firebase_core: ^3.6.0
+  cloud_firestore: ^5.4.3
+  firebase_auth: ^5.3.1
+  firebase_storage: ^12.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.2
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/app_logo.png"
+  min_sdk_android: 21

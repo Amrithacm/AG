@@ -31,6 +31,36 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
 
   final List<String> _availableColors = AppColors.getAvailableColors('women');
 
+  // Color map for button backgrounds
+  final Map<String, Color> colorMap = {
+    "Red": Colors.red,
+    "Maroon": const Color(0xFF800000),
+    "Pink": Colors.pink,
+    "Peach": const Color(0xFFFFDAB9),
+    "Orange": Colors.orange,
+    "Rust": const Color(0xFFB7410E),
+    "Yellow": Colors.yellow,
+    "Mustard": const Color(0xFFD4AF37),
+    "Olive": const Color(0xFF808000),
+    "Light Green": Colors.lightGreen,
+    "Dark Green": Colors.green,
+    "Teal": Colors.teal,
+    "Sky Blue": const Color(0xFF87CEEB),
+    "Blue": Colors.blue,
+    "Navy": const Color(0xFF000080),
+    "Brown": Colors.brown,
+    "Beige": const Color(0xFFF5F5DC),
+    "Grey": Colors.grey,
+    "Charcoal": const Color(0xFF36454F),
+    "Black": Colors.black,
+    "White": Colors.white,
+  };
+
+  // Determine if a color is dark for text contrast
+  bool isDark(Color color) {
+    return color.computeLuminance() < 0.5;
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     try {
       final XFile? image = await _picker.pickImage(source: source);
@@ -67,11 +97,13 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
     try {
       Color? dominantColor;
       if (kIsWeb && _imageBytes != null) {
-        dominantColor =
-            await ColorDetector.extractDominantColorFromBytes(_imageBytes!);
+        dominantColor = await ColorDetector.extractDominantColorFromBytes(
+          _imageBytes!,
+        );
       } else if (_selectedImage != null) {
-        dominantColor =
-            await ColorDetector.extractDominantColor(_selectedImage!);
+        dominantColor = await ColorDetector.extractDominantColor(
+          _selectedImage!,
+        );
       }
 
       if (dominantColor == null) {
@@ -89,8 +121,10 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
 
       // Use improved color detection
       final detectedColorName = ColorDetector.getColorName(dominantColor);
-      final matchingData =
-          ColorMapper.getMatchingColorsForDetectedColor(dominantColor, 'women');
+      final matchingData = ColorMapper.getMatchingColorsForDetectedColor(
+        dominantColor,
+        'women',
+      );
 
       setState(() {
         _detectedColor = dominantColor;
@@ -179,7 +213,8 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-              _isFavourite ? 'Removed from favourites' : 'Saved to favourites'),
+            _isFavourite ? 'Removed from favourites' : 'Saved to favourites',
+          ),
           duration: const Duration(seconds: 1),
           backgroundColor: const Color(0xFF0E8A41),
         ),
@@ -190,13 +225,9 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Women Styling'),
-      ),
+      appBar: AppBar(title: const Text('Women Styling')),
       body: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-        ),
+        decoration: const BoxDecoration(color: Colors.white),
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
@@ -265,16 +296,10 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(28),
                       child: kIsWeb && _imageBytes != null
-                          ? Image.memory(
-                              _imageBytes!,
-                              fit: BoxFit.cover,
-                            )
+                          ? Image.memory(_imageBytes!, fit: BoxFit.cover)
                           : _selectedImage != null
-                              ? Image.file(
-                                  _selectedImage!,
-                                  fit: BoxFit.cover,
-                                )
-                              : const SizedBox(),
+                          ? Image.file(_selectedImage!, fit: BoxFit.cover)
+                          : const SizedBox(),
                     ),
                   ),
                   if (_detectedColor != null) ...[
@@ -297,8 +322,9 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
                                 decoration: BoxDecoration(
                                   color: _detectedColor,
                                   shape: BoxShape.circle,
-                                  border:
-                                      Border.all(color: Colors.grey.shade300),
+                                  border: Border.all(
+                                    color: Colors.grey.shade300,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -335,8 +361,9 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
                 if (_isLoading) ...[
                   const Center(
                     child: CircularProgressIndicator(
-                      valueColor:
-                          AlwaysStoppedAnimation<Color>(Color(0xFF0E8A41)),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Color(0xFF0E8A41),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -402,8 +429,9 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
                                   _isFavourite
                                       ? Icons.favorite
                                       : Icons.favorite_border,
-                                  color:
-                                      _isFavourite ? Colors.red : Colors.grey,
+                                  color: _isFavourite
+                                      ? Colors.red
+                                      : Colors.grey,
                                 ),
                                 onPressed: _toggleFavourite,
                               ),
@@ -444,11 +472,15 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
                               spacing: 12,
                               runSpacing: 12,
                               alignment: WrapAlignment.center,
-                              children: (_matchingData!['dupattaColors']
-                                      as List)
-                                  .map((color) => _buildMatchingColorChip(color,
-                                      isDupatta: true))
-                                  .toList(),
+                              children:
+                                  (_matchingData!['dupattaColors'] as List)
+                                      .map(
+                                        (color) => _buildMatchingColorChip(
+                                          color,
+                                          isDupatta: true,
+                                        ),
+                                      )
+                                      .toList(),
                             ),
                             const SizedBox(height: 20),
                           ],
@@ -467,11 +499,15 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
                               spacing: 12,
                               runSpacing: 12,
                               alignment: WrapAlignment.center,
-                              children: (_matchingData!['alternativeShades']
-                                      as List)
-                                  .map((color) => _buildMatchingColorChip(color,
-                                      isAlternative: true))
-                                  .toList(),
+                              children:
+                                  (_matchingData!['alternativeShades'] as List)
+                                      .map(
+                                        (color) => _buildMatchingColorChip(
+                                          color,
+                                          isAlternative: true,
+                                        ),
+                                      )
+                                      .toList(),
                             ),
                             const SizedBox(height: 20),
                           ],
@@ -518,6 +554,13 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
 
   Widget _buildColorButton(String color, {double? chipWidth}) {
     final isSelected = _selectedKurtiColor == color;
+    final colorValue = colorMap[color] ?? Colors.grey;
+    final backgroundColor = isSelected ? colorValue : Colors.white;
+    final textColor = isSelected
+        ? (isDark(colorValue) ? Colors.white : Colors.black)
+        : const Color(0xFF1A1A1A);
+    final borderColor = isSelected ? colorValue : Colors.grey.shade300;
+
     return InkWell(
       onTap: () => _selectColor(color),
       borderRadius: BorderRadius.circular(28),
@@ -526,16 +569,13 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF0E8A41) : Colors.white,
+          color: backgroundColor,
           borderRadius: BorderRadius.circular(28),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF0E8A41) : Colors.grey.shade300,
-            width: 2,
-          ),
+          border: Border.all(color: borderColor, width: 2),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
+                    color: colorValue.withOpacity(0.3),
                     blurRadius: 8,
                     spreadRadius: 0,
                   ),
@@ -547,7 +587,7 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
           style: GoogleFonts.poppins(
             fontSize: chipWidth != null && chipWidth < 70 ? 11 : 13,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            color: isSelected ? Colors.white : const Color(0xFF1A1A1A),
+            color: textColor,
           ),
           textAlign: TextAlign.center,
           maxLines: 1,
@@ -557,25 +597,42 @@ class _WomenStylingScreenState extends State<WomenStylingScreen> {
     );
   }
 
-  Widget _buildMatchingColorChip(String color,
-      {bool isDupatta = false, bool isAlternative = false}) {
-    Color borderColor = Colors.green.shade700;
-    if (isDupatta) {
-      borderColor = Colors.purple.shade300;
-    } else if (isAlternative) {
-      borderColor = const Color(0xFF1AA568);
-    }
+  Widget _buildMatchingColorChip(
+    String color, {
+    bool isDupatta = false,
+    bool isAlternative = false,
+  }) {
+    final colorValue = colorMap[color] ?? Colors.grey;
+    final textColor = isDark(colorValue) ? Colors.white : Colors.grey.shade800;
 
-    return Chip(
-      label: Text(color),
-      side: BorderSide(color: borderColor, width: 1.5),
-      backgroundColor: Colors.white,
-      shape: const StadiumBorder(),
-      labelStyle: TextStyle(
-        color: borderColor,
-        fontWeight: FontWeight.w600,
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {}, // Optional: Add tap functionality if needed
+        borderRadius: BorderRadius.circular(24),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          decoration: BoxDecoration(
+            color: colorValue,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: colorValue.withOpacity(0.3),
+                blurRadius: 6,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Text(
+            color,
+            style: GoogleFonts.poppins(
+              color: textColor,
+              fontWeight: FontWeight.w600,
+              fontSize: 13,
+            ),
+          ),
+        ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
     );
   }
 }

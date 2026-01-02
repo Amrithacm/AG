@@ -1,11 +1,1 @@
-{
-  "firestore": {
-    "database": "(default)",
-    "location": "nam5",
-    "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
-  },
-  "storage": {
-    "rules": "storage.rules"
-  }
-}
+{"firestore":{"database":"(default)","location":"nam5","rules":"firestore.rules","indexes":"firestore.indexes.json"},"storage":{"rules":"storage.rules"},"flutter":{"platforms":{"android":{"default":{"projectId":"styling-app-2025","appId":"1:487079691266:android:91a6e1402f3c815771d31b","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"styling-app-2025","configurations":{"android":"1:487079691266:android:91a6e1402f3c815771d31b","ios":"1:487079691266:ios:bcecd8e8090ac73071d31b","web":"1:487079691266:web:5677fbd5459e4f9171d31b"}}}}}}

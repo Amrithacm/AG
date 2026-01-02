@@ -34,7 +34,6 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('StyleMatch'),
         actions: [
           IconButton(
             icon: const Icon(Icons.favorite_border),
@@ -46,9 +45,7 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       body: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-        ),
+        decoration: const BoxDecoration(color: Colors.white),
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
@@ -156,10 +153,7 @@ class HomeScreen extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(22),
-          border: Border.all(
-            color: const Color(0xFFE6E6E6),
-            width: 1.3,
-          ),
+          border: Border.all(color: const Color(0xFFE6E6E6), width: 1.3),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.06),
@@ -177,11 +171,7 @@ class HomeScreen extends StatelessWidget {
                 color: color.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                icon,
-                color: color,
-                size: 30,
-              ),
+              child: Icon(icon, color: color, size: 30),
             ),
             const SizedBox(width: 20),
             Expanded(
@@ -208,11 +198,7 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.arrow_forward_ios,
-              color: color,
-              size: 20,
-            ),
+            Icon(Icons.arrow_forward_ios, color: color, size: 20),
           ],
         ),
       ),
